@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ReadStatus {
+  TBR
+  READING
+  COMPLETED
+  DNF
+}
+
+enum XPEventType {
+  ADD_BOOK
+  UPDATE_PROGRESS
+  WRITE_REVIEW
+  COMPLETE_BOOK
+}
+
+enum NotificationType {
+  LEVEL_UP
+  STREAK_MILESTONE
+}
+
+model User {
+  id             String   @id @default(cuid())
+
+  username       String   @unique
+  email          String   @unique
+  hashedPassword String
+
+  avatarUrl      String?
+  bio            String?
+
+  yearlyGoal     Int      @default(10)
+
+  timezone       String   @default("Asia/Kolkata")
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reviews        Review[]
+  userBooks      UserBook[]
+
+  stats          UserStats?
+
+  xpEvents       XPEvent[]
+  notifications  Notification[]
+}
+
+model Book {
+  id             String   @id @default(cuid())
+
+  googleBooksId  String?  @unique
+
+  title          String
+  author         String
+
+  description    String?
+
+  coverImageUrl  String?
+
+  isbn           String?  @unique
+
+  pageCount      Int?
+  publishedYear  Int?
+
+  categories     String[]
+
+  averageRating  Float    @default(0)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reviews        Review[]
+  userBooks      UserBook[]
+}
+
+model UserBook {
+  id            String     @id @default(cuid())
+
+  userId        String
+  bookId        String
+
+  readStatus    ReadStatus @default(TBR)
+  currentPage   Int        @default(0)
+
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  user          User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book          Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+
+  rating      Int
+  comment     String?
+
+  userId      String
+  bookId      String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book        Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+}
+
+model UserStats {
+  id               String   @id @default(cuid())
+
+  userId           String   @unique
+
+  totalXP          Int      @default(0)
+  currentLevel     Int      @default(1)
+
+  currentStreak    Int      @default(0)
+  longestStreak    Int      @default(0)
+
+  lastActivityDate DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model XPEvent {
+  id          String      @id @default(cuid())
+
+  userId      String
+
+  eventType   XPEventType
+
+  referenceId String
+
+  xpAwarded   Int
+
+  createdAt   DateTime    @default(now())
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventType, referenceId])
+}
+
+model Notification {
+  id         String            @id @default(cuid())
+
+  userId     String
+
+  type       NotificationType
+
+  message    String
+
+  isRead     Boolean           @default(false)
+
+  createdAt  DateTime          @default(now())
+
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
